@@ -1,0 +1,165 @@
+"""
+Application settings using Pydantic Settings.
+
+Loads configuration from environment variables and .env file.
+Auto-creates necessary data directories on initialization.
+"""
+
+import os
+from pathlib import Path
+from typing import Literal, Optional
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class GitConfig(BaseSettings):
+    """Git auto-commit configuration."""
+
+    auto_commit: bool = Field(default=True, description="Enable automatic git commits")
+    commit_frequency: Literal["per_message", "per_session", "manual"] = Field(
+        default="per_message", description="How often to auto-commit"
+    )
+
+
+class LLMConfig(BaseSettings):
+    """LLM provider configuration."""
+
+    default_provider: Literal["openai", "anthropic"] = Field(
+        default="openai", description="Default LLM provider"
+    )
+    openai_api_key: Optional[str] = Field(default=None, description="OpenAI API key")
+    openai_model: str = Field(default="gpt-4o", description="OpenAI model name")
+    anthropic_api_key: Optional[str] = Field(default=None, description="Anthropic API key")
+    anthropic_model: str = Field(
+        default="claude-sonnet-4-20250514", description="Anthropic model name"
+    )
+    openai_embedding_model: str = Field(
+        default="text-embedding-3-small", description="OpenAI embedding model"
+    )
+
+
+class MemoryConfig(BaseSettings):
+    """Memory and RAG configuration."""
+
+    max_context_tokens: int = Field(default=4000, description="Max tokens in context")
+    rag_similarity_threshold: float = Field(
+        default=0.7, description="Minimum similarity for RAG results"
+    )
+    rag_top_k: int = Field(default=5, description="Number of RAG results to retrieve")
+    embedding_cache_size: int = Field(default=256, description="LRU cache size for embeddings")
+
+
+class AgentConfig(BaseSettings):
+    """Agent execution configuration."""
+
+    max_iterations: int = Field(default=3, description="Max agent execution iterations")
+    skill_execution_timeout: int = Field(
+        default=30, description="Skill execution timeout in seconds"
+    )
+
+
+class APIConfig(BaseSettings):
+    """FastAPI server configuration."""
+
+    host: str = Field(default="0.0.0.0", description="API host")
+    port: int = Field(default=8000, description="API port")
+    cors_origins: str = Field(
+        default="http://localhost:3000,http://localhost:8080", description="CORS origins"
+    )
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        """Parse CORS origins as list."""
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+
+class Settings(BaseSettings):
+    """Main application settings."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
+    # Nested configurations
+    git_config: GitConfig = Field(default_factory=GitConfig)
+    llm: LLMConfig = Field(default_factory=LLMConfig)
+    memory: MemoryConfig = Field(default_factory=MemoryConfig)
+    agent: AgentConfig = Field(default_factory=AgentConfig)
+    api: APIConfig = Field(default_factory=APIConfig)
+
+    # Directory configuration
+    data_dir: Path = Field(default=Path("./data"), description="Base data directory")
+    sessions_dir: Path = Field(
+        default=Path("./data/sessions"), description="Session storage directory"
+    )
+    chromadb_dir: Path = Field(
+        default=Path("./data/chromadb"), description="ChromaDB storage directory"
+    )
+    logs_dir: Path = Field(default=Path("./data/logs"), description="Logs directory")
+    workspace_dir: Path = Field(
+        default=Path("./data/workspace"), description="Workspace directory for skills"
+    )
+
+    # Messaging platform tokens
+    telegram_bot_token: Optional[str] = Field(default=None, description="Telegram bot token")
+    discord_bot_token: Optional[str] = Field(default=None, description="Discord bot token")
+
+    # Access control
+    allowed_user_ids: str = Field(
+        default="", description="Comma-separated list of allowed user IDs"
+    )
+
+    # Logging
+    log_level: str = Field(default="INFO", description="Logging level")
+    log_format: Literal["json", "console"] = Field(
+        default="console", description="Log output format"
+    )
+
+    # External API keys (for skills)
+    serper_api_key: Optional[str] = Field(default=None, description="Serper API key for search")
+    brave_search_api_key: Optional[str] = Field(
+        default=None, description="Brave Search API key"
+    )
+
+    @field_validator("data_dir", "sessions_dir", "chromadb_dir", "logs_dir", "workspace_dir")
+    def ensure_path_exists(cls, v: Path) -> Path:
+        """Auto-create directories if they don't exist."""
+        v.mkdir(parents=True, exist_ok=True)
+        return v
+
+    @property
+    def allowed_user_ids_list(self) -> list[str]:
+        """Parse allowed user IDs as list."""
+        return [uid.strip() for uid in self.allowed_user_ids.split(",") if uid.strip()]
+
+    def validate_required_keys(self) -> None:
+        """Validate that required API keys are present."""
+        errors = []
+
+        if self.llm.default_provider == "openai" and not self.llm.openai_api_key:
+            errors.append("OPENAI_API_KEY is required when using OpenAI as default provider")
+
+        if self.llm.default_provider == "anthropic" and not self.llm.anthropic_api_key:
+            errors.append(
+                "ANTHROPIC_API_KEY is required when using Anthropic as default provider"
+            )
+
+        if errors:
+            raise ValueError(f"Configuration validation failed:\n" + "\n".join(f"  - {e}" for e in errors))
+
+
+# Global settings instance
+_settings: Optional[Settings] = None
+
+
+def get_settings() -> Settings:
+    """Get or create global settings instance."""
+    global _settings
+    if _settings is None:
+        _settings = Settings()
+        _settings.validate_required_keys()
+    return _settings

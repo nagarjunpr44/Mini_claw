@@ -3,8 +3,7 @@ name = "miniclaw"
 version = "0.1.0"
 description = "Production-grade multi-agent AI assistant with MCP integration"
 requires-python = ">=3.11"
-readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
 
 dependencies = [
     "pydantic>=2.5",
@@ -41,6 +40,9 @@ dev = [
 [build-system]
 requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["config*", "core*", "platforms*", "api*", "skills*", "utils*"]
 
 [tool.black]
 line-length = 100
