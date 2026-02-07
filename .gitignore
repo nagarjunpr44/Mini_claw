@@ -29,7 +29,7 @@ wheels/
 .env.local
 
 # Data directories (local storage)
-data/
+/data/
 
 # IDE
 .vscode/
