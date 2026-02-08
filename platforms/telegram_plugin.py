@@ -6,6 +6,7 @@ Integrates Telegram bot with the MiniClaw agent.
 
 import asyncio
 import logging
+import re
 from typing import Any
 
 from telegram import Update
@@ -44,6 +45,30 @@ class TelegramChannelPlugin(ChannelPlugin):
         self.router = router
         self.allowed_users = set(allowed_users) if allowed_users else None
         self.application: Application | None = None
+
+    def _clean_markdown_for_telegram(self, text: str) -> str:
+        """
+        Clean markdown formatting to make it Telegram-compatible.
+        
+        Telegram Markdown supports: *bold*, _italic_, [text](URL), `code`, ```code blocks```
+        But does NOT support: ## headers, --- dividers, etc.
+        
+        Args:
+            text: Raw markdown text
+            
+        Returns:
+            Cleaned text with Telegram-compatible markdown only
+        """
+        # Remove markdown headers (## Header -> *Header*)
+        text = re.sub(r'^#{1,6}\s+(.+)$', r'*\1*', text, flags=re.MULTILINE)
+        
+        # Remove horizontal rules
+        text = re.sub(r'^[-*_]{3,}$', '', text, flags=re.MULTILINE)
+        
+        # Remove multiple consecutive newlines (keep max 2)
+        text = re.sub(r'\n{3,}', '\n\n', text)
+        
+        return text.strip()
 
     async def initialize(self) -> None:
         """Initialize Telegram bot application."""
@@ -110,15 +135,22 @@ class TelegramChannelPlugin(ChannelPlugin):
             return
 
         try:
+            # Clean markdown for Telegram compatibility
+            cleaned_response = self._clean_markdown_for_telegram(response)
+            
             # Split long messages if needed
             max_length = self.get_capabilities().max_message_length
-            if len(response) <= max_length:
-                await self.application.bot.send_message(chat_id=chat_id, text=response)
+            if len(cleaned_response) <= max_length:
+                await self.application.bot.send_message(
+                    chat_id=chat_id, text=cleaned_response, parse_mode="Markdown"
+                )
             else:
                 # Split into chunks
-                for i in range(0, len(response), max_length):
-                    chunk = response[i : i + max_length]
-                    await self.application.bot.send_message(chat_id=chat_id, text=chunk)
+                for i in range(0, len(cleaned_response), max_length):
+                    chunk = cleaned_response[i : i + max_length]
+                    await self.application.bot.send_message(
+                        chat_id=chat_id, text=chunk, parse_mode="Markdown"
+                    )
                     await asyncio.sleep(0.1)  # Small delay between chunks
 
         except Exception as e:
