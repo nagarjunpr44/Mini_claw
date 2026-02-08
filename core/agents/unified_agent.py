@@ -95,12 +95,20 @@ class UnifiedAgent(BaseAgent):
 Available Skills:
 {skill_descriptions}
 
-Respond with a JSON object containing:
-- "needs_skills": boolean (whether skills are needed)
-- "plan": list of strings (step-by-step plan)
-- "skills_to_use": list of skill names to execute
+**IMPORTANT GUIDELINES:**
+- If the user asks about **current/recent/latest** information, news, or events → USE web_search skill
+- If the user asks to "search", "find", "look up", or "get information" → USE web_search skill
+- If the user asks about specific facts that might change over time → USE web_search skill
+- If the user wants to read/write files, execute commands, manage notes/todos → USE the appropriate skill
+- ONLY skip skills if the request is purely conversational (greetings, clarifications, etc.)
 
-If no skills are needed, set "needs_skills" to false and provide a direct response plan.""",
+Respond with a JSON object containing:
+- "needs_skills": boolean (true if ANY skill should be used)
+- "plan": list of strings (step-by-step plan)
+- "skills_to_use": list of skill names to execute (e.g., ["web_search"])
+
+Example 1: "latest OpenAI news" → {{"needs_skills": true, "plan": ["Search web for latest OpenAI news", "Summarize results"], "skills_to_use": ["web_search"]}}
+Example 2: "hello" → {{"needs_skills": false, "plan": ["Greet user"], "skills_to_use": []}}""",
             },
             {"role": "user", "content": f"Context:\n{context}\n\nUser Request: {user_message}"},
         ]

@@ -9,12 +9,18 @@ import os
 from pathlib import Path
 from typing import Literal, Optional
 
+from dotenv import load_dotenv
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Load .env into os.environ so nested BaseSettings models can read them
+load_dotenv(override=False)
 
 
 class GitConfig(BaseSettings):
     """Git auto-commit configuration."""
+
+    model_config = SettingsConfigDict(extra="ignore")
 
     auto_commit: bool = Field(default=True, description="Enable automatic git commits")
     commit_frequency: Literal["per_message", "per_session", "manual"] = Field(
@@ -24,6 +30,8 @@ class GitConfig(BaseSettings):
 
 class LLMConfig(BaseSettings):
     """LLM provider configuration."""
+
+    model_config = SettingsConfigDict(extra="ignore")
 
     default_provider: Literal["openai", "anthropic"] = Field(
         default="openai", description="Default LLM provider"
@@ -42,6 +50,8 @@ class LLMConfig(BaseSettings):
 class MemoryConfig(BaseSettings):
     """Memory and RAG configuration."""
 
+    model_config = SettingsConfigDict(extra="ignore")
+
     max_context_tokens: int = Field(default=4000, description="Max tokens in context")
     rag_similarity_threshold: float = Field(
         default=0.7, description="Minimum similarity for RAG results"
@@ -53,6 +63,8 @@ class MemoryConfig(BaseSettings):
 class AgentConfig(BaseSettings):
     """Agent execution configuration."""
 
+    model_config = SettingsConfigDict(extra="ignore")
+
     max_iterations: int = Field(default=3, description="Max agent execution iterations")
     skill_execution_timeout: int = Field(
         default=30, description="Skill execution timeout in seconds"
@@ -61,6 +73,8 @@ class AgentConfig(BaseSettings):
 
 class APIConfig(BaseSettings):
     """FastAPI server configuration."""
+
+    model_config = SettingsConfigDict(extra="ignore")
 
     host: str = Field(default="0.0.0.0", description="API host")
     port: int = Field(default=8000, description="API port")
@@ -120,6 +134,7 @@ class Settings(BaseSettings):
     )
 
     # External API keys (for skills)
+    tavily_api_key: Optional[str] = Field(default=None, description="Tavily API key for search")
     serper_api_key: Optional[str] = Field(default=None, description="Serper API key for search")
     brave_search_api_key: Optional[str] = Field(
         default=None, description="Brave Search API key"

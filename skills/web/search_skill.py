@@ -1,5 +1,5 @@
 """
-Web search skill using Serper API.
+Web search skill using Tavily API.
 
 Provides semantic web search with results including title, URL, snippet, and score.
 """
@@ -24,7 +24,7 @@ class SearchInput(BaseModel):
 
 class WebSearchSkill(BaseSkill):
     """
-    Search the web using Serper API.
+    Search the web using Tavily API.
 
     Returns structured results with titles, URLs, snippets, and relevance scores.
     """
@@ -54,11 +54,17 @@ class WebSearchSkill(BaseSkill):
         query = params["query"]
         num_results = params.get("num_results", 5)
 
-        # Check for API key
-        api_key = context.settings.serper_api_key
-        if not api_key:
+        # Try Tavily first, fallback to Serper
+        tavily_key = getattr(context.settings, "tavily_api_key", None)
+        serper_key = getattr(context.settings, "serper_api_key", None)
+        
+        if tavily_key:
+            return await self._search_tavily(query, num_results, tavily_key, context)
+        elif serper_key:
+            return await self._search_serper(query, num_results, serper_key, context)
+        else:
             # Fallback to mock results if no API key
-            logger.warning("No Serper API key configured, returning mock results")
+            logger.warning("No Tavily or Serper API key configured, returning mock results")
             return {
                 "success": True,
                 "result": {
@@ -67,13 +73,67 @@ class WebSearchSkill(BaseSkill):
                         {
                             "title": f"Mock Result for: {query}",
                             "url": f"https://example.com/search?q={query}",
-                            "snippet": f"This is a mock search result. Configure SERPER_API_KEY to use real search.",
+                            "snippet": f"This is a mock search result. Configure TAVILY_API_KEY or SERPER_API_KEY to use real search.",
                             "score": 0.95,
                         }
                     ],
                 },
             }
 
+    async def _search_tavily(self, query: str, num_results: int, api_key: str, context: SkillContext) -> dict:
+        """Search using Tavily API."""
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                response = await client.post(
+                    "https://api.tavily.com/search",
+                    headers={
+                        "Content-Type": "application/json",
+                    },
+                    json={
+                        "api_key": api_key,
+                        "query": query,
+                        "max_results": num_results,
+                        "search_depth": "basic",
+                        "include_answer": False,
+                        "include_raw_content": False,
+                    },
+                )
+
+                response.raise_for_status()
+                data = response.json()
+
+                # Parse results
+                results = []
+                for idx, item in enumerate(data.get("results", [])[:num_results]):
+                    results.append(
+                        {
+                            "title": item.get("title", ""),
+                            "url": item.get("url", ""),
+                            "snippet": item.get("content", ""),
+                            "score": item.get("score", 1.0 - (idx * 0.1)),
+                        }
+                    )
+
+                logger.info(f"Tavily search completed: {len(results)} results for '{query}'")
+
+                return {
+                    "success": True,
+                    "result": {
+                        "query": query,
+                        "results": results,
+                    },
+                }
+
+        except httpx.HTTPError as e:
+            logger.error(f"Tavily search HTTP error: {e}")
+            return {
+                "success": False,
+                "result": None,
+                "error": str(e),
+            }
+
+    async def _search_serper(self, query: str, num_results: int, api_key: str, context: SkillContext) -> dict:
+        """Search using Serper API."""
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
                 response = await client.post(
@@ -103,7 +163,7 @@ class WebSearchSkill(BaseSkill):
                         }
                     )
 
-                logger.info(f"Web search completed: {len(results)} results for '{query}'")
+                logger.info(f"Serper search completed: {len(results)} results for '{query}'")
 
                 return {
                     "success": True,
@@ -114,7 +174,7 @@ class WebSearchSkill(BaseSkill):
                 }
 
         except httpx.HTTPError as e:
-            logger.error(f"Web search HTTP error: {e}")
+            logger.error(f"Serper search HTTP error: {e}")
             return {
                 "success": False,
                 "result": None,

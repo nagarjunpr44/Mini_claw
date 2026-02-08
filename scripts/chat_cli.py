@@ -14,7 +14,7 @@ from config.settings import get_settings
 from core.orchestrator.simple_orchestrator import SimpleOrchestrator
 
 # Disable most logging for cleaner CLI experience
-setup_logging(level="ERROR")
+setup_logging(log_level="ERROR")
 
 
 async def chat_loop(orchestrator: SimpleOrchestrator):
