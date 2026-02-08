@@ -1,4 +1,4 @@
-# MiniClaw - Production-Grade AI Assistant
+# MiniClaw🦞 - Production-Grade AI Assistant
 
 A production-ready, multi-channel AI assistant built with async Python, featuring hybrid memory, multi-LLM support, and extensible skills system.
 
@@ -17,8 +17,8 @@ A production-ready, multi-channel AI assistant built with async Python, featurin
 - Git-versioned conversation history
 
 🤖 **Multi-LLM Support**
-- OpenAI (GPT-4o)
-- Anthropic (Claude Sonnet 4)
+- OpenAI
+- Anthropic 
 - Unified provider interface for easy extension
 
 🛠️ **Extensible Skills System**
@@ -345,14 +345,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed technical documentation.
 - [ ] Kubernetes manifests
 - [ ] Monitoring and observability
 
-## License
-
-MIT License
 
 ## Contributing
 
 Contributions welcome! Please open an issue or PR.
-
----
-
-Built with ❤️ using Python, LangChain, FastAPI, and modern async patterns.
