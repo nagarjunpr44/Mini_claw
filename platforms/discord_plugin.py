@@ -43,17 +43,25 @@ class DiscordChannelPlugin(ChannelPlugin):
         self.bot_token = bot_token
         self.router = router
         self.allowed_guilds = set(allowed_guilds) if allowed_guilds else None
+        self._ready_event = asyncio.Event()
 
         # Setup bot with intents
         intents = discord.Intents.default()
         intents.message_content = True
         intents.guilds = True
+        intents.dm_messages = True
+        intents.guild_messages = True
 
         self.bot = commands.Bot(command_prefix="!", intents=intents)
 
-        # Register event handlers
-        self.bot.event(self._on_ready)
-        self.bot.event(self._on_message)
+        # Register event handlers using decorators
+        @self.bot.event
+        async def on_ready():
+            await self._on_ready()
+        
+        @self.bot.event
+        async def on_message(message):
+            await self._on_message(message)
 
     async def start(self) -> None:
         """Start the Discord bot."""
@@ -61,9 +69,16 @@ class DiscordChannelPlugin(ChannelPlugin):
         self._is_running = True
 
         # Start bot in background task
-        asyncio.create_task(self.bot.start(self.bot_token))
-
-        self.logger.info("Discord bot started")
+        bot_task = asyncio.create_task(self.bot.start(self.bot_token))
+        
+        # Wait for bot to be ready (with timeout)
+        try:
+            await asyncio.wait_for(self._ready_event.wait(), timeout=15.0)
+            self.logger.info("Discord bot started and ready")
+        except asyncio.TimeoutError:
+            self.logger.error("Discord bot failed to connect within 15 seconds")
+            self.logger.error("Check if the bot token is valid and intents are enabled")
+            raise
 
     async def stop(self) -> None:
         """Stop the Discord bot."""
@@ -91,10 +106,19 @@ class DiscordChannelPlugin(ChannelPlugin):
             return
 
         try:
+            # Try to get channel from cache first
             channel = self.bot.get_channel(channel_id)
+            
+            # If not in cache (common for DMs), fetch it from API
             if not channel:
-                self.logger.warning(f"Channel {channel_id} not found")
-                return
+                try:
+                    channel = await self.bot.fetch_channel(channel_id)
+                except discord.errors.NotFound:
+                    self.logger.error(f"Channel {channel_id} not found (may have been deleted)")
+                    return
+                except Exception as e:
+                    self.logger.error(f"Failed to fetch channel {channel_id}: {e}")
+                    return
 
             # Split long messages if needed
             max_length = 2000  # Discord limit
@@ -134,7 +158,9 @@ class DiscordChannelPlugin(ChannelPlugin):
 
     async def _on_ready(self) -> None:
         """Handle bot ready event."""
-        self.logger.info(f"Discord bot ready: {self.bot.user}")
+        self.logger.info(f"Discord bot ready: {self.bot.user} (ID: {self.bot.user.id})")
+        self.logger.info(f"Connected to {len(self.bot.guilds)} guild(s)")
+        self._ready_event.set()
 
     async def _on_message(self, message: discord.Message) -> None:
         """Handle incoming messages."""
@@ -142,17 +168,22 @@ class DiscordChannelPlugin(ChannelPlugin):
         if message.author == self.bot.user:
             return
 
-        # Ignore messages from non-allowed guilds
+        # Check if it's a DM
+        is_dm = isinstance(message.channel, discord.DMChannel)
+        
+        # Ignore messages from non-allowed guilds (but allow DMs)
         guild_id = message.guild.id if message.guild else None
-        if not self._is_guild_allowed(guild_id):
+        if not is_dm and not self._is_guild_allowed(guild_id):
             return
 
         # Only respond to mentions or DMs
-        is_dm = isinstance(message.channel, discord.DMChannel)
         is_mentioned = self.bot.user in message.mentions
 
         if not (is_dm or is_mentioned):
             return
+
+        channel_type = "DM" if is_dm else f"guild {guild_id}"
+        self.logger.info(f"Processing {channel_type} message from {message.author}: {message.content[:50]}...")
 
         # Build message context
         user_id = str(message.author.id)
