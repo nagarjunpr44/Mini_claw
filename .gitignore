@@ -59,8 +59,14 @@ htmlcov/
 # uv
 .python-version
 
-# Temporary files
+# Development/Testing (don't commit)
+test_*.py
+*_test.py
+temp/
 *.tmp
 *.bak
-test_*.py
-temp/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
