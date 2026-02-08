@@ -1,136 +1,161 @@
-# MiniClaw🦞 - AI Assistant
+# 🦞 MiniClaw - Production-Grade AI Assistant
 
-A production-ready, multi-channel AI assistant built with async Python, featuring hybrid memory, multi-LLM support, and extensible skills system.
+[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
+[![Async](https://img.shields.io/badge/async-asyncio-green.svg)](https://docs.python.org/3/library/asyncio.html)
+[![Type Hints](https://img.shields.io/badge/type%20hints-pydantic-purple.svg)](https://pydantic-docs.helpmanual.io/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-## Features
+> **A production-ready, multi-channel AI assistant with hybrid memory, extensible skills, and enterprise-grade architecture.**
 
-✨ **Multi-Channel Support**
-- Telegram bot with command handlers
-- Discord bot with mentions/DMs
-- HTTP REST API with OpenAPI docs
-- CLI chat interface
+MiniClaw is a powerful AI assistant that runs everywhere - Telegram, Discord, HTTP API, or CLI. Built with async Python and designed for real-world deployment, it combines intelligent memory management, multi-LLM support, and a modular skills system.
 
-🧠 **Hybrid Memory System**
-- Markdown-based session storage (human-readable)
-- ChromaDB vector store for RAG
-- Automatic fact extraction and memory updates
+---
+
+## ✨ Why MiniClaw?
+
+🚀 **Ready for Production**
+- Fully async architecture with `async/await` throughout
+- Type-safe with Pydantic validation and comprehensive error handling
+- Built-in retry logic with exponential backoff
+- Structured logging (JSON + console) for observability
+
+🧠 **Intelligent Memory**
+- Hybrid system: Markdown storage + ChromaDB vector search
+- Automatic fact extraction and long-term memory
+- RAG (Retrieval-Augmented Generation) for context-aware responses
 - Git-versioned conversation history
 
-🤖 **Multi-LLM Support**
-- OpenAI
-- Anthropic 
-- Unified provider interface for easy extension
+🔌 **Multi-Channel Support**
+- **Telegram**: Full-featured bot with command handlers & markdown
+- **Discord**: Server mentions + DM support with typing indicators
+- **HTTP API**: RESTful endpoints with auto-generated OpenAPI docs
+- **CLI**: Interactive terminal interface for local testing
 
-🛠️ **Extensible Skills System**
-- **Web**: Search (Serper), scraping (BeautifulSoup), browser automation (Playwright)
-- **System**: File operations (sandboxed), shell commands (allowlisted)
-- **Productivity**: Notes management, to-do lists
-- **Data**: CSV processing (pandas), JSON querying
+⚡ **Extensible Skills System**
+9 production-ready skills across 4 categories - easily add your own!
 
-🏗️ **Production-Ready Architecture**
-- Async/await throughout
-- Type hints with Pydantic validation
-- Structured logging (JSON + console)
-- Retry logic with exponential backoff
-- Git auto-commit for version control
-- Comprehensive error handling
+---
 
-## Quick Start
+## 🎯 Features
 
-### 1. Prerequisites
+### 🤖 Multi-LLM Support
+- **OpenAI** (GPT-4o, GPT-3.5)
+- **Anthropic** (Claude Sonnet 4)
+- Unified interface - switch providers with one line
 
-- Python 3.11+
-- [uv](https://github.com/astral-sh/uv) package manager
-- Git
+### 🛠️ Built-in Skills
 
-### 2. Installation
+| Category | Skills | What They Do |
+|----------|--------|--------------|
+| 🌐 **Web** | Search, Scraper, Browser | Query Tavily/Serper, scrape with BeautifulSoup, automate with Playwright |
+| 💻 **System** | Files, Shell | Sandboxed file ops, allowlisted shell commands |
+| 📝 **Productivity** | Notes, Todos | Markdown notes, task management |
+| 📊 **Data** | CSV, JSON | Process with pandas, query with JQ-like syntax |
+
+### 📚 Hybrid Memory Architecture
+```
+Conversations → Markdown files (human-readable)
+                    ↓
+            Fact Extraction (LLM)
+                    ↓
+            Vector Embeddings
+                    ↓
+            ChromaDB (RAG search)
+                    ↓
+            Git Auto-commit
+```
+
+---
+
+## 🚀 Quick Start
+
+### Prerequisites
+- **Python 3.11+**
+- **[uv](https://github.com/astral-sh/uv)** (fast Python package manager)
+- **Git**
+
+### Installation (30 seconds)
 
 ```bash
-# Clone the repository
-git clone <your-repo-url>
+# Clone and enter directory
+git clone https://github.com/yourusername/miniclaw.git
 cd miniclaw
 
-# Create and activate virtual environment with uv
-uv venv
-source .venv/bin/activate  # On macOS/Linux
-# .venv\\Scripts\\activate  # On Windows
+# Create virtual environment with uv
+uv venv && source .venv/bin/activate  # macOS/Linux
+# .venv\Scripts\activate on Windows
 
 # Install dependencies
 uv pip install -e .
 ```
 
-### 3. Configuration
+### Configuration
 
 ```bash
-# Copy example environment file
+# Create environment file
 cp .env.example .env
 
-# Edit .env with your API keys
-# Required:
-OPENAI_API_KEY=sk-...
-ANTHROPIC_API_KEY=sk-...
-
-# Optional (for web search):
-SERPER_API_KEY=...
-
-# Optional (for Telegram):
-TELEGRAM_BOT_TOKEN=...
-
-# Optional (for Discord):
-DISCORD_BOT_TOKEN=...
+# Add your API keys (required)
+nano .env
 ```
 
-### 4. Run MiniClaw
-
-**CLI Chat** (easiest way to test):
+**Minimum required keys:**
 ```bash
+OPENAI_API_KEY=sk-...           # For LLM + embeddings
+TAVILY_API_KEY=tvly-...         # For web search (optional)
+```
+
+**For messaging platforms:**
+```bash
+TELEGRAM_BOT_TOKEN=123456:ABC-...  # Get from @BotFather
+DISCORD_BOT_TOKEN=MTQ3...          # From Discord Developer Portal
+```
+
+### Run Your First Chat
+
+```bash
+# Test locally with CLI
 python scripts/chat_cli.py
 ```
 
-**Telegram Bot**:
+```
+🦞 MiniClaw CLI
+Type 'exit' to quit
+
+You: What is the latest news about AI?
+Agent: Let me search for that...
+[Searches web with Tavily API]
+[Returns formatted results with sources]
+
+You: Create a note about this
+Agent: ✓ Note created: ai_news.md
+```
+
+---
+
+## 💬 Usage
+
+### Telegram Bot
 ```bash
 python main.py --telegram
 ```
+Features: Commands (`/start`, `/help`, `/reset`), markdown formatting, typing indicators
 
-**Discord Bot**:
+### Discord Bot  
 ```bash
 python main.py --discord
 ```
-
-**HTTP API**:
-```bash
-python main.py --api
-# API docs: http://localhost:8000/docs
-```
-
-**All Channels**:
-```bash
-python main.py --all
-```
-
-## Usage Examples
-
-### CLI Chat
-
-```bash
-$ python scripts/chat_cli.py
-
-You: What's the weather like in San Francisco?
-Agent: Let me search for that information...
-[Response with weather data]
-
-You: Create a note about today's meeting
-Agent: I'll create that note for you...
-[Note created]
-
-You: exit
-Goodbye!
-```
+Features: Mention `@MiniClaw` in servers, DM support, role-based access
 
 ### HTTP API
-
 ```bash
-# Chat endpoint
+python main.py --api
+# Access at http://localhost:8000/docs
+```
+
+**Example API calls:**
+```bash
+# Chat
 curl -X POST http://localhost:8000/chat \
   -H "Content-Type: application/json" \
   -d '{"message": "Hello!", "user_id": "user123"}'
@@ -138,214 +163,380 @@ curl -X POST http://localhost:8000/chat \
 # List sessions
 curl http://localhost:8000/sessions
 
-# Get session details
-curl http://localhost:8000/sessions/http_user123
-
-# List available skills
+# View skills
 curl http://localhost:8000/skills
 ```
 
-### Testing Skills
-
+### All Channels Simultaneously
 ```bash
-# Test web search
-python scripts/test_skill.py web_search '{"query": "Python async programming"}'
-
-# Test file operations
-python scripts/test_skill.py file_operations '{"action": "list", "path": "."}'
-
-# Test CSV processing
-python scripts/test_skill.py csv_process '{"action": "summary", "filepath": "data.csv"}'
+python main.py --all
 ```
 
-## Project Structure
+---
 
-```
-miniclaw/
-├── main.py                 # Main entry point
-├── config/                 # Configuration
-│   ├── settings.py         # Pydantic settings
-│   └── logging_config.py   # Logging setup
-├── core/                   # Core components
-│   ├── agents/             # Agent implementations
-│   ├── llm/                # LLM provider abstraction
-│   ├── memory/             # Memory system
-│   ├── orchestrator/       # Workflow coordination
-│   └── skills/             # Skills framework
-├── skills/                 # Skill implementations
-│   ├── web/                # Web skills
-│   ├── system/             # System skills
-│   ├── productivity/       # Productivity skills
-│   └── data/               # Data processing skills
-├── platforms/              # Channel plugins
-│   ├── telegram_plugin.py  # Telegram integration
-│   ├── discord_plugin.py   # Discord integration
-│   └── router.py           # Message routing
-├── api/                    # FastAPI backend
-│   └── app.py              # REST API
-├── scripts/                # Utility scripts
-│   ├── chat_cli.py         # CLI interface
-│   ├── test_skill.py       # Skill testing
-│   ├── seed_knowledge.py   # Knowledge seeding
-│   ├── export_session.py   # Session export
-│   └── git_history.py      # Git history viewer
-├── utils/                  # Utilities
-│   ├── exceptions.py       # Custom exceptions
-│   ├── retry.py            # Retry decorators
-│   └── git_helper.py       # Git automation
-└── data/                   # Data directory
-    ├── sessions/           # Session storage (markdown)
-    └── chromadb/           # Vector store
-```
+## 🏗️ Architecture
 
-## Memory System
+MiniClaw follows a layered architecture with clear separation of concerns:
 
-MiniClaw uses a hybrid memory approach:
+**Layers**: User Channels → Message Router → Orchestrator → Unified Agent → Skills/LLM/Memory
 
-1. **Session Storage** (Markdown):
-   - `YYYY-MM-DD.md` - Daily conversation logs
-   - `memory.md` - Curated facts about the user
-   - `metadata.json` - Structured session metadata
+For detailed architecture documentation, diagrams, and design decisions, see **[ARCHITECTURE.md](ARCHITECTURE.md)**.
 
-2. **Vector Store** (ChromaDB):
-   - Semantic search over conversation history
-   - RAG (Retrieval-Augmented Generation)
-   - Automatic embedding generation
+---
 
-3. **Git Versioning**:
-   - Automatic commits after sessions
-   - Version control for all conversations
-   - Session history tracking
+## 🧪 Development
 
-## Available Skills
+### Adding a Custom Skill
 
-| Category | Skill | Description |
-|----------|-------|-------------|
-| Web | web_search | Search the web using Serper API |
-| Web | web_scraper | Scrape web pages with BeautifulSoup |
-| Web | browser_automation | Automate browser with Playwright |
-| System | file_operations | Read/write/list files (sandboxed) |
-| System | shell_execute | Execute safe shell commands |
-| Productivity | notes_manage | Create/read/update/delete notes |
-| Productivity | todos_manage | Manage to-do lists |
-| Data | csv_process | Process CSV files with pandas |
-| Data | json_process | Parse and query JSON data |
+Skills are auto-discovered from the `skills/` directory. Create your own:
 
-## Utility Scripts
-
-**Seed Knowledge Base**:
-```bash
-python scripts/seed_knowledge.py /path/to/docs --collection miniclaw_knowledge
-```
-
-**Export Session**:
-```bash
-python scripts/export_session.py session_key output.md --format markdown
-```
-
-**View Git History**:
-```bash
-python scripts/git_history.py session_key
-```
-
-## Development
-
-### Adding New Skills
-
-1. Create a new skill file in `skills/<category>/`
-2. Inherit from `BaseSkill`
-3. Implement `_execute()` method
-4. Add input validation with Pydantic
-5. Skills are auto-discovered on startup
-
-Example:
 ```python
+# skills/custom/my_skill.py
+
 from core.skills.base_skill import BaseSkill, SkillContext
 from pydantic import BaseModel, Field
 
 class MySkillInput(BaseModel):
-    param: str = Field(..., description="Parameter description")
+    """Input validation with Pydantic."""
+    query: str = Field(..., description="What to search for")
+    max_results: int = Field(default=10, ge=1, le=100)
 
 class MySkill(BaseSkill):
+    """Custom skill with type-safe inputs."""
+    
     def __init__(self):
         super().__init__(
-            name="my_skill",
-            description="What this skill does",
-            category="my_category",
+            name="my_custom_skill",
+            description="Does something amazing",
+            category="custom",
             input_schema=MySkillInput,
         )
 
     async def _execute(self, context: SkillContext, **kwargs) -> dict:
-        # Implementation here
-        return {"success": True, "result": "..."}
+        """
+        Async execution - automatically retried on failure.
+        
+        Args:
+            context: Contains logger, session_key, etc.
+            **kwargs: Validated by MySkillInput schema
+            
+        Returns:
+            Dict with 'success' key and result data
+        """
+        query = kwargs['query']
+        max_results = kwargs['max_results']
+        
+        # Your logic here
+        results = await self._do_something(query, max_results)
+        
+        return {
+            "success": True,
+            "results": results,
+            "metadata": {"query": query}
+        }
 ```
 
-### Adding New LLM Providers
+**That's it!** MiniClaw will automatically:
+- Discover your skill on startup
+- Validate inputs with Pydantic
+- Provide retry logic and error handling
+- Make it available to the agent
 
-1. Create a new provider in `core/llm/provider.py`
-2. Inherit from `LLMProvider`
-3. Implement `agenerate()` method
-4. Register in `LLMFactory`
+### Adding a New LLM Provider
 
-### Testing
+Extend the `LLMProvider` base class:
 
-```bash
-# Test a single skill
-python scripts/test_skill.py <skill_name> '<json_params>'
+```python
+# core/llm/provider.py
 
-# Test via CLI
-python scripts/chat_cli.py
+class MyCustomProvider(LLMProvider):
+    """Custom LLM integration."""
+    
+    async def agenerate(
+        self,
+        messages: list[dict],
+        temperature: float = 0.7,
+        **kwargs
+    ) -> str:
+        """Async generation from your LLM."""
+        # Call your LLM API
+        response = await my_llm_api.chat(messages)
+        return response.text
 
-# Test via API
-python main.py --api
-# Then use the OpenAPI docs at http://localhost:8000/docs
+# Register in LLMFactory
+LLMFactory.register("mycustom", MyCustomProvider)
 ```
 
-## Configuration
+Then in `.env`:
+```bash
+DEFAULT_PROVIDER=mycustom
+MYCUSTOM_API_KEY=...
+```
 
-Key configuration options in `.env`:
+---
+
+## ⚙️ Configuration
+
+### Environment Variables
+
+Create a `.env` file (see `.env.example` for template):
 
 ```bash
+# ============================================
 # LLM Configuration
-DEFAULT_PROVIDER=openai  # or anthropic
-OPENAI_MODEL=gpt-4o
-ANTHROPIC_MODEL=claude-sonnet-4-20250514
+# ============================================
+DEFAULT_PROVIDER=openai                    # openai | anthropic
+OPENAI_API_KEY=sk-...
+OPENAI_MODEL=gpt-4o                        # gpt-4o | gpt-3.5-turbo
+ANTHROPIC_API_KEY=sk-ant-...
+ANTHROPIC_MODEL=claude-sonnet-4-20250514   # Latest Claude
 
-# Memory Configuration
-MAX_CONTEXT_TOKENS=4000
-RAG_TOP_K=5
-RAG_SIMILARITY_THRESHOLD=0.7
+# ============================================
+# Memory & Context
+# ============================================
+MAX_CONTEXT_TOKENS=4000                    # Context window per request
+RAG_TOP_K=5                                # Top K similar memories to retrieve
+RAG_SIMILARITY_THRESHOLD=0.7               # Semantic similarity cutoff (0-1)
 
-# Agent Configuration
-MAX_ITERATIONS=10
-SKILL_EXECUTION_TIMEOUT=60
+# ============================================
+# Agent Behavior
+# ============================================
+MAX_ITERATIONS=10                          # Max reasoning loops
+SKILL_EXECUTION_TIMEOUT=60                 # Seconds per skill execution
 
-# Git Configuration
-GIT_ENABLED=true
+# ============================================
+# Web Search
+# ============================================
+TAVILY_API_KEY=tvly-...                   # Primary search (recommended)
+SERPER_API_KEY=...                         # Fallback search
+
+# ============================================
+# Messaging Platforms
+# ============================================
+TELEGRAM_BOT_TOKEN=123456:ABC-...          # From @BotFather
+DISCORD_BOT_TOKEN=MTQ3...                  # Discord Developer Portal
+
+# ============================================
+# Git Versioning
+# ============================================
+GIT_ENABLED=true                           # Auto-commit conversations
 GIT_AUTO_COMMIT=true
-GIT_COMMIT_FREQUENCY=per_message
+GIT_COMMIT_FREQUENCY=per_message           # per_message | per_session
 
-# API Configuration
-API_HOST=0.0.0.0
-API_PORT=8000
+# ============================================
+# API Server
+# ============================================
+API_HOST=0.0.0.0                           # Bind address
+API_PORT=8000                              # HTTP port
 ```
 
-## Architecture
+### Advanced Configuration
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for detailed technical documentation.
+Edit `config/settings.py` for fine-grained control:
 
-## Roadmap
+```python
+class MemorySettings(BaseSettings):
+    use_rag: bool = True
+    max_memory_tokens: int = 2000
+    fact_extraction_enabled: bool = True
+    # ... and more
+```
 
-- [ ] Multi-agent orchestration with LangGraph
+---
+
+## 🔒 Security & Best Practices
+
+### 🛡️ Sandboxing
+- **File operations**: Restricted to `data/` directory by default
+- **Shell commands**: Allowlist-only execution (see `config/settings.py`)
+- **Skill timeouts**: Prevent runaway executions
+
+### 🔐 Secrets Management
+- All API keys in `.env` (gitignored)
+- Never log sensitive data
+- Use environment-specific configs (dev/staging/prod)
+
+### 📊 Observability
+```python
+# Structured logging out of the box
+{
+  "timestamp": "2026-02-08T10:30:45Z",
+  "level": "INFO",
+  "logger": "unified_agent",
+  "message": "Executing skill: web_search",
+  "context": {
+    "session_key": "telegram_user123",
+    "skill": "web_search",
+    "duration_ms": 1234
+  }
+}
+```
+
+---
+
+## 🚀 Deployment
+
+### Docker (Recommended)
+
+```dockerfile
+# Dockerfile (example)
+FROM python:3.11-slim
+
+WORKDIR /app
+COPY . .
+
+RUN pip install uv && uv pip install -e .
+
+CMD ["python", "main.py", "--all"]
+```
+
+```bash
+# Build and run
+docker build -t miniclaw:latest .
+docker run -d --env-file .env -p 8000:8000 miniclaw:latest
+```
+
+### Systemd Service (Linux)
+
+```ini
+# /etc/systemd/system/miniclaw.service
+[Unit]
+Description=MiniClaw AI Assistant
+After=network.target
+
+[Service]
+Type=simple
+User=miniclaw
+WorkingDirectory=/opt/miniclaw
+EnvironmentFile=/opt/miniclaw/.env
+ExecStart=/opt/miniclaw/.venv/bin/python main.py --all
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl enable miniclaw
+sudo systemctl start miniclaw
+sudo systemctl status miniclaw
+```
+
+### Cloud Platforms
+
+**Heroku**:
+```bash
+# Add Procfile
+echo "worker: python main.py --all" > Procfile
+git push heroku main
+```
+
+**Railway / Render**:
+- Point to this repo
+- Add environment variables in dashboard
+- Deploy automatically on push
+
+---
+
+## 📊 Monitoring
+
+### Health Checks
+
+The HTTP API includes health endpoints:
+
+```bash
+# Basic health
+curl http://localhost:8000/health
+
+# Detailed status
+curl http://localhost:8000/status
+```
+
+### Metrics (Future Roadmap)
+
+- [ ] Prometheus metrics endpoint
+- [ ] Grafana dashboards
+- [ ] OpenTelemetry tracing
+- [ ] Error tracking (Sentry)
+
+---
+
+## 🗺️ Roadmap
+
+### Near-Term (v1.x)
+- [x] Multi-channel support (Telegram, Discord, API, CLI)
+- [x] Hybrid memory system
+- [x] Extensible skills framework
+- [x] Multi-LLM support
+- [ ] Web UI dashboard
+- [ ] Voice input/output
+- [ ] Image generation skills
+
+### Mid-Term (v2.x)
+- [ ] Multi-agent orchestration (LangGraph)
 - [ ] MCP (Model Context Protocol) tool servers
-- [ ] Postgres persistent storage
+- [ ] PostgreSQL persistent storage
 - [ ] Mem0 integration for advanced memory
-- [ ] Web UI frontend
-- [ ] Docker deployment
-- [ ] Kubernetes manifests
-- [ ] Monitoring and observability
+- [ ] Kubernetes deployment manifests
 
+### Long-Term (v3.x)
+- [ ] Fine-tuned models for specific tasks
+- [ ] Plugin marketplace
+- [ ] Self-improving prompts via RLHF
+- [ ] Distributed deployment (multi-region)
 
-## Contributing
+---
 
-Contributions welcome! Please open an issue or PR.
+## 🤝 Contributing
+
+Contributions are welcome! Please follow these guidelines:
+
+1. **Fork** the repository
+2. **Create** a feature branch (`git checkout -b feature/amazing-feature`)
+3. **Commit** your changes (`git commit -m 'Add amazing feature'`)
+4. **Push** to the branch (`git push origin feature/amazing-feature`)
+5. **Open** a Pull Request
+
+### Code Standards
+- Type hints for all functions
+- Pydantic models for data validation
+- Async/await for I/O operations
+- Docstrings (Google style)
+- Unit tests for new skills
+
+---
+
+## 📄 License
+
+MIT License - see [LICENSE](LICENSE) file for details.
+
+---
+
+## 🙏 Acknowledgments
+
+Built with these amazing tools:
+- [OpenAI](https://openai.com) - GPT models
+- [Anthropic](https://anthropic.com) - Claude models
+- [ChromaDB](https://trychroma.com) - Vector database
+- [FastAPI](https://fastapi.tiangolo.com) - Modern web framework
+- [Pydantic](https://pydantic-docs.helpmanual.io) - Data validation
+- [python-telegram-bot](https://python-telegram-bot.org) - Telegram SDK
+- [discord.py](https://discordpy.readthedocs.io) - Discord SDK
+
+---
+
+## 💬 Support
+
+- **Issues**: [GitHub Issues](https://github.com/yourusername/miniclaw/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/yourusername/miniclaw/discussions)
+- **Email**: your.email@example.com
+
+---
+
+<div align="center">
+
+**Built with ❤️ for the AI community**
+
+[⭐ Star this repo](https://github.com/yourusername/miniclaw) • [🐛 Report Bug](https://github.com/yourusername/miniclaw/issues) • [💡 Request Feature](https://github.com/yourusername/miniclaw/issues)
+
+</div>
