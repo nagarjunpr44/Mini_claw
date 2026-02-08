@@ -1,4 +1,4 @@
-# MiniClaw🦞 - Production-Grade AI Assistant
+# MiniClaw🦞 - AI Assistant
 
 A production-ready, multi-channel AI assistant built with async Python, featuring hybrid memory, multi-LLM support, and extensible skills system.
 
