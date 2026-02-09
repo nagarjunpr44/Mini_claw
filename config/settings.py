@@ -71,6 +71,48 @@ class AgentConfig(BaseSettings):
     )
 
 
+class OrchestrationConfig(BaseSettings):
+    """Multi-agent orchestration configuration."""
+
+    model_config = SettingsConfigDict(extra="ignore")
+
+    orchestrator_type: Literal["simple", "supervisor"] = Field(
+        default="supervisor",
+        description="Orchestrator: 'simple' (single agent) or 'supervisor' (multi-agent)"
+    )
+    
+    enable_checkpointing: bool = Field(
+        default=True,
+        description="Enable LangGraph state checkpointing for resumability"
+    )
+    
+    checkpoint_db_path: str = Field(
+        default="data/checkpoints.db",
+        description="SQLite path for checkpoints"
+    )
+    
+    max_supervisor_iterations: int = Field(
+        default=3,
+        ge=1,
+        le=10,
+        description="Max iterations for supervisor routing loop"
+    )
+    
+    max_same_specialist_calls: int = Field(
+        default=1,
+        ge=1,
+        le=5,
+        description="Max times to route to the same specialist before forcing synthesis"
+    )
+    
+    specialist_timeout: int = Field(
+        default=120,
+        ge=10,
+        le=600,
+        description="Timeout per specialist execution (seconds)"
+    )
+
+
 class APIConfig(BaseSettings):
     """FastAPI server configuration."""
 
@@ -103,6 +145,7 @@ class Settings(BaseSettings):
     llm: LLMConfig = Field(default_factory=LLMConfig)
     memory: MemoryConfig = Field(default_factory=MemoryConfig)
     agent: AgentConfig = Field(default_factory=AgentConfig)
+    orchestration: OrchestrationConfig = Field(default_factory=OrchestrationConfig)
     api: APIConfig = Field(default_factory=APIConfig)
 
     # Directory configuration

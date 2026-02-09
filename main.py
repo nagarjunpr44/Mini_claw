@@ -14,6 +14,7 @@ from pathlib import Path
 from api.app import create_app
 from config.logging_config import setup_logging
 from config.settings import get_settings
+from core.agents.orchestrator_factory import OrchestratorFactory
 from core.orchestrator.simple_orchestrator import SimpleOrchestrator
 from platforms.channel_registry import ChannelRegistry
 from platforms.discord_plugin import DiscordChannelPlugin
@@ -216,8 +217,11 @@ def main():
     logger.info("MiniClaw - Production-Grade AI Assistant")
     logger.info("=" * 60)
 
-    # Create orchestrator
-    orchestrator = SimpleOrchestrator(settings)
+    # Create orchestrator based on configuration
+    orchestrator_type = settings.orchestration.orchestrator_type
+    logger.info(f"Orchestrator type: {orchestrator_type}")
+    
+    orchestrator = OrchestratorFactory.create(settings, logger)
 
     # Determine what to run
     if args.all:
