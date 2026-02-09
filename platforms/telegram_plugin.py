@@ -229,6 +229,15 @@ Just tell me what you need and I'll do my best to help!"""
         # TODO: Implement session reset
         await update.message.reply_text("Conversation reset. Starting fresh!")
 
+    async def _keep_typing(self, chat) -> None:
+        """Keep typing indicator alive every 4 seconds until cancelled."""
+        try:
+            while True:
+                await asyncio.sleep(4)
+                await chat.send_action("typing")
+        except asyncio.CancelledError:
+            pass
+
     async def _handle_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         """Handle incoming text messages."""
         if not update.effective_user or not update.effective_chat or not update.message:
@@ -256,9 +265,22 @@ Just tell me what you need and I'll do my best to help!"""
         # Show typing indicator
         await update.effective_chat.send_action("typing")
 
-        # Route message through orchestrator
+        # Route message through orchestrator with typing refresh
         try:
+            # Start typing refresh task for long-running queries
+            typing_task = asyncio.create_task(
+                self._keep_typing(update.effective_chat)
+            )
+            
             response = await self.router.route_message(message_context)
+            
+            # Cancel typing refresh
+            typing_task.cancel()
+            try:
+                await typing_task
+            except asyncio.CancelledError:
+                pass
+            
             await self.send_message(message_context, response)
 
         except Exception as e:

@@ -33,6 +33,24 @@ class SupervisorAgent:
             "writing": "Expert at notes and todos. Use for: 'create note', 'remember', 'save', 'document', 'add todo', 'task list'.",
             "data": "Expert at data processing and analysis. Use for: 'analyze CSV', 'process JSON', 'calculate', 'statistics', 'data summary'."
         }
+        
+        # Memory query keywords - when user explicitly asks about history
+        self.memory_query_keywords = [
+            "remember", "recall", "what did", "what was", "what were",
+            "previous", "earlier", "before", "last time", "we were",
+            "history", "remind me", "you said", "i said", "we discussed",
+            "conversation", "talked about", "mentioned"
+        ]
+    
+    def _should_use_memory_context(self, user_message: str, has_specialist_work: bool) -> bool:
+        """Determine if memory context should be injected into the prompt."""
+        # Always use context when specialist work was done
+        if has_specialist_work:
+            return True
+        
+        # Check if user is explicitly asking about memory/history
+        message_lower = user_message.lower()
+        return any(keyword in message_lower for keyword in self.memory_query_keywords)
     
     async def route_task(self, state: AgentState) -> dict[str, Any]:
         """
@@ -196,17 +214,28 @@ Respond in JSON format:
         specialist_outputs = state.get("metadata", {}).get("specialist_outputs", [])
         conversation_context = state.get("context", "") or ""
         
-        # Build context section for memory awareness
+        # Determine if we should inject memory context
+        use_memory = self._should_use_memory_context(user_task, bool(specialist_outputs))
+        
+        # Build context section for memory awareness (only if needed)
         memory_section = ""
-        if conversation_context:
+        if use_memory and conversation_context:
             memory_section = f"\n\n**Your Memory (conversation history & facts about the user):**\n{conversation_context[:3000]}"
         
         # Handle simple queries without specialist work
         if not specialist_outputs:
-            system_prompt = f"""You are a helpful AI assistant named MiniClaw. Respond naturally and conversationally to the user's message.
+            if use_memory:
+                # User explicitly asked about memory/history
+                system_prompt = f"""You are a helpful AI assistant named MiniClaw. The user is asking about past conversations or what you remember.
 
-IMPORTANT: You have memory of past conversations. Use the conversation history and facts below to give contextual, personalized responses. If the user asks what you remember, refer to the conversation history.{memory_section}"""
-            user_prompt = f"User said: {user_task}\n\nProvide a friendly, helpful response. If you have relevant context from past conversations, use it."
+Refer to the conversation history and facts below to answer their question.{memory_section}"""
+                user_prompt = f"User asked: {user_task}\n\nAnswer based on the conversation history provided above."
+            else:
+                # Simple greeting/query - no memory context needed
+                system_prompt = """You are a helpful AI assistant named MiniClaw. Respond naturally and conversationally to the user's message.
+
+Keep responses brief and friendly for simple greetings and questions."""
+                user_prompt = f"User said: {user_task}\n\nProvide a brief, friendly response."
             
             try:
                 messages = [
@@ -214,7 +243,7 @@ IMPORTANT: You have memory of past conversations. Use the conversation history a
                     {"role": "user", "content": user_prompt}
                 ]
                 
-                response = await self.llm.agenerate(messages, temperature=0.8, max_tokens=500)
+                response = await self.llm.agenerate(messages, temperature=0.8, max_tokens=300)
                 return response.get("content", "") or response.get("text", "Hello! How can I help you?")
             except Exception as e:
                 self.logger.error(f"Simple synthesis failed: {e}")

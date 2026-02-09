@@ -5,6 +5,7 @@ Multi-agent orchestration with hierarchical supervisor pattern.
 """
 
 import logging
+import random
 from typing import Any
 
 from langgraph.graph import StateGraph, END
@@ -102,6 +103,13 @@ class SupervisorOrchestrator:
         
         # Initialize multi-agent components
         self.supervisor = SupervisorAgent(self.llm_provider, logger)
+        
+        # Fast LLM for simple queries (gpt-4o-mini is ~3x faster than main model)
+        self.fast_llm = LLMFactory.get_provider(
+            provider_name="openai",
+            api_key=settings.llm.openai_api_key,
+            model="gpt-4o-mini",
+        )
         
         self.specialists = {
             "research": ResearchSpecialist(
@@ -409,6 +417,134 @@ Return format: {"facts": ["fact 1", "fact 2", ...]}""",
     
     # ===== Public API =====
     
+    # Static response pools for zero-latency replies
+    GREETING_RESPONSES = [
+        "Hey! What's up?",
+        "Yo! What can I do for you?",
+        "Hey there! How can I help?",
+        "What's good? Need anything?",
+        "Hey! 👋",
+        "Sup! Need something?",
+        "Hey! Fire away.",
+        "Yo! What do you need?",
+    ]
+    
+    THANKS_RESPONSES = [
+        "No problem! 🙌",
+        "Anytime!",
+        "You're welcome!",
+        "Happy to help!",
+        "Got you! 👊",
+    ]
+    
+    ACKNOWLEDGE_RESPONSES = [
+        "Got it! 👍",
+        "Cool!",
+        "Alright!",
+        "Sure thing!",
+        "Noted!",
+    ]
+    
+    def _is_simple_query(self, message: str) -> bool:
+        """Fast detection of simple queries that can bypass the supervisor graph."""
+        message_lower = message.lower().strip()
+        message_len = len(message.split())
+        
+        # Simple greetings (1-2 words)
+        simple_greetings = [
+            "hi", "hello", "hey", "yo", "sup", "wassup", "howdy",
+            "good morning", "good afternoon", "good evening", "good night",
+            "thanks", "thank you", "ok", "okay", "cool", "nice", "great"
+        ]
+        
+        if message_lower in simple_greetings or message_len <= 2:
+            # But exclude memory queries even if short
+            memory_keywords = ["remember", "recall", "what", "when", "where", "who", "how", "why"]
+            if not any(kw in message_lower for kw in memory_keywords):
+                return True
+        
+        # Action keywords that need supervisor routing
+        action_keywords = [
+            "search", "find", "look up", "research", "create", "make",
+            "build", "write", "edit", "delete", "run", "execute",
+            "analyze", "calculate", "process", "note", "todo", "remember"
+        ]
+        
+        if any(kw in message_lower for kw in action_keywords):
+            return False
+        
+        # Short questions are simple
+        if message_len <= 5 and message.strip().endswith("?"):
+            return True
+        
+        return False
+    
+    def _get_static_response(self, message: str) -> str | None:
+        """Return an instant static response if the message is a greeting/acknowledgement."""
+        message_lower = message.lower().strip().rstrip("!.")
+        
+        greetings = {
+            "hi", "hello", "hey", "yo", "sup", "wassup", "howdy",
+            "heya", "hola", "hii", "hiii", "yoo", "yooo"
+        }
+        
+        thanks = {"thanks", "thank you", "thx", "ty", "tysm", "thank u"}
+        
+        acks = {"ok", "okay", "cool", "nice", "great", "alright", "k", "kk", "sure", "np", "fine"}
+        
+        good_times = {"good morning", "good afternoon", "good evening", "good night", "gm", "gn"}
+        
+        if message_lower in greetings:
+            return random.choice(self.GREETING_RESPONSES)
+        if message_lower in thanks:
+            return random.choice(self.THANKS_RESPONSES)
+        if message_lower in acks:
+            return random.choice(self.ACKNOWLEDGE_RESPONSES)
+        if message_lower in good_times:
+            time_responses = {
+                "good morning": "Good morning! ☀️ What's on the agenda?",
+                "gm": "Good morning! ☀️ What's on the agenda?",
+                "good afternoon": "Good afternoon! What can I help with?",
+                "good evening": "Good evening! Need anything?",
+                "good night": "Good night! 🌙",
+                "gn": "Good night! Sleep well! 🌙",
+            }
+            return time_responses.get(message_lower, "Hey! How's it going?")
+        
+        return None
+    
+    async def _fast_response(self, user_message: str, session_key: str) -> str:
+        """Generate instant response for simple queries without full graph."""
+        # Try zero-LLM static response first (truly instant)
+        static = self._get_static_response(user_message)
+        if static:
+            logger.info("Using static response (zero-LLM)")
+            return static
+        
+        # For slightly complex simple queries, use a fast model
+        logger.info("Using fast-model for simple query")
+        
+        system_prompt = """You are MiniClaw, a helpful AI assistant. Respond briefly and naturally.
+
+Keep it short (1-2 sentences max) and friendly."""
+        
+        user_prompt = f"User said: {user_message}\n\nGive a brief, natural response."
+        
+        try:
+            messages = [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt}
+            ]
+            
+            # Use fast LLM (gpt-4o-mini) for quick responses
+            response = await self.fast_llm.agenerate(
+                messages, temperature=0.9, max_tokens=80
+            )
+            return response.get("content", "") or response.get("text", "Hey! How can I help?")
+        except Exception as e:
+            logger.error(f"Fast response failed: {e}")
+            return "Hey! How can I help?"
+    
     async def run_conversation(
         self, session_key: str, user_message: str, user_id: str, channel: str = "unknown"
     ) -> str:
@@ -437,6 +573,21 @@ Return format: {"facts": ["fact 1", "fact 2", ...]}""",
             await self.session_store.append_message(
                 session_key=session_key, role="user", content=user_message
             )
+            
+            # Fast-path check for simple queries
+            if self._is_simple_query(user_message):
+                logger.info("Simple query detected, using fast-path")
+                final_response = await self._fast_response(user_message, session_key)
+                
+                # Quick memory update (skip fact extraction for trivial exchanges)
+                await self.session_store.append_message(
+                    session_key=session_key,
+                    role="assistant",
+                    content=final_response,
+                    metadata={"fast_path": True}
+                )
+                logger.info("Fast-path response completed")
+                return final_response
             
             # Initialize state
             initial_state: AgentState = {
