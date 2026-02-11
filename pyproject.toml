@@ -26,6 +26,10 @@ dependencies = [
     "jq>=1.6",
     "lxml>=5.0",
     "langgraph>=0.2.45",
+    "mcp>=1.0.0",
+    "amadeus>=8.0.0",
+    "geopy>=2.4.0",
+    "babel>=2.14.0",
 ]
 
 [project.optional-dependencies]

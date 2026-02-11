@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from api.middleware.logging import LoggingMiddleware
+from api.routes.travel_routes import router as travel_router
 from core.orchestrator.simple_orchestrator import SimpleOrchestrator
 from platforms.base_channel import MessageContext, MessageType
 from utils.exceptions import MiniClawError, SessionNotFoundError
@@ -94,6 +95,9 @@ def create_app(orchestrator: SimpleOrchestrator, settings: Any) -> FastAPI:
 
     # Add logging middleware
     app.add_middleware(LoggingMiddleware)
+    
+    # Include routers
+    app.include_router(travel_router)
 
     # Store startup time
     startup_time = datetime.now()

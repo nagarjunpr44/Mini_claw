@@ -18,6 +18,7 @@ from core.agents.specialists.research_specialist import ResearchSpecialist
 from core.agents.specialists.code_specialist import CodeSpecialist
 from core.agents.specialists.writing_specialist import WritingSpecialist
 from core.agents.specialists.data_specialist import DataSpecialist
+from core.agents.specialists.travel_specialist import TravelSpecialist
 from core.llm.provider import LLMFactory
 from core.memory.context_builder import ContextBuilder
 from core.memory.embeddings_manager import EmbeddingsManager
@@ -123,6 +124,9 @@ class SupervisorOrchestrator:
             ),
             "data": DataSpecialist(
                 self.llm_provider, self.skill_manager, settings, logger
+            ),
+            "travel": TravelSpecialist(
+                self.llm_provider, self.skill_manager, settings, logger
             )
         }
         
@@ -148,6 +152,7 @@ class SupervisorOrchestrator:
         workflow.add_node("code_specialist", self._code_node)
         workflow.add_node("writing_specialist", self._writing_node)
         workflow.add_node("data_specialist", self._data_node)
+        workflow.add_node("travel_specialist", self._travel_node)
         workflow.add_node("synthesize", self._synthesize_node)
         workflow.add_node("memory_update", self._memory_update_node)
         
@@ -166,12 +171,13 @@ class SupervisorOrchestrator:
                 "code": "code_specialist",
                 "writing": "writing_specialist",
                 "data": "data_specialist",
+                "travel": "travel_specialist",
                 "synthesize": "synthesize"
             }
         )
         
         # All specialists loop back to supervisor
-        for specialist in ["research_specialist", "code_specialist", "writing_specialist", "data_specialist"]:
+        for specialist in ["research_specialist", "code_specialist", "writing_specialist", "data_specialist", "travel_specialist"]:
             workflow.add_edge(specialist, "supervisor")
         
         # Synthesize → Memory Update → END
@@ -276,6 +282,12 @@ class SupervisorOrchestrator:
         """Data specialist node."""
         logger.info("Executing Data specialist...")
         state = await self.specialists["data"].execute(state)
+        return state
+    
+    async def _travel_node(self, state: AgentState) -> AgentState:
+        """Travel specialist node."""
+        logger.info("🧳 Executing Travel specialist...")
+        state = await self.specialists["travel"].execute(state)
         return state
     
     async def _synthesize_node(self, state: AgentState) -> AgentState:

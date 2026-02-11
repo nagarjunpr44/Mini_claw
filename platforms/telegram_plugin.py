@@ -9,7 +9,7 @@ import logging
 import re
 from typing import Any
 
-from telegram import Update
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
 
 from platforms.base_channel import (
@@ -20,6 +20,7 @@ from platforms.base_channel import (
     MessageType,
 )
 from platforms.router import MessageRouter
+from platforms.telegram_formatter import TravelResponseFormatter
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +46,7 @@ class TelegramChannelPlugin(ChannelPlugin):
         self.router = router
         self.allowed_users = set(allowed_users) if allowed_users else None
         self.application: Application | None = None
+        self.travel_formatter = TravelResponseFormatter()
 
     def _clean_markdown_for_telegram(self, text: str) -> str:
         """
@@ -120,7 +122,7 @@ class TelegramChannelPlugin(ChannelPlugin):
 
     async def send_message(self, context: MessageContext, response: str) -> None:
         """
-        Send a message via Telegram.
+        Send a message via Telegram with enhanced travel formatting.
 
         Args:
             context: Message context (contains chat_id in platform_data)
@@ -135,6 +137,12 @@ class TelegramChannelPlugin(ChannelPlugin):
             return
 
         try:
+            # Detect travel responses and add rich formatting
+            reply_markup = None
+            if self._is_travel_response(response):
+                # Create inline keyboard for travel actions
+                reply_markup = self._create_travel_keyboard(response)
+            
             # Clean markdown for Telegram compatibility
             cleaned_response = self._clean_markdown_for_telegram(response)
             
@@ -142,7 +150,10 @@ class TelegramChannelPlugin(ChannelPlugin):
             max_length = self.get_capabilities().max_message_length
             if len(cleaned_response) <= max_length:
                 await self.application.bot.send_message(
-                    chat_id=chat_id, text=cleaned_response, parse_mode="Markdown"
+                    chat_id=chat_id,
+                    text=cleaned_response,
+                    parse_mode="Markdown",
+                    reply_markup=reply_markup
                 )
             else:
                 # Split into chunks
@@ -175,6 +186,58 @@ class TelegramChannelPlugin(ChannelPlugin):
         if self.allowed_users is None:
             return True
         return user_id in self.allowed_users
+    
+    def _is_travel_response(self, response: str) -> bool:
+        """Detect if response is travel-related."""
+        travel_indicators = [
+            '✈️', '🏨', '🧳', 'flight', 'hotel', 'trip', 'travel',
+            'booking', 'destination', 'departure', 'arrival'
+        ]
+        response_lower = response.lower()
+        return any(indicator in response_lower for indicator in travel_indicators)
+    
+    def _create_travel_keyboard(self, response: str) -> InlineKeyboardMarkup:
+        """Create inline keyboard for travel actions."""
+        keyboard = []
+        
+        # Always add view details button
+        keyboard.append([
+            InlineKeyboardButton(
+                "🔍 View Full Itinerary",
+                url="https://miniclaw.com/travel"
+            )
+        ])
+        
+        # Add booking buttons if flight/hotel info detected
+        booking_row = []
+        if 'flight' in response.lower() or '✈️' in response:
+            booking_row.append(
+                InlineKeyboardButton(
+                    "✈️ Book Flights",
+                    url="https://miniclaw.com/travel/flights"
+                )
+            )
+        
+        if 'hotel' in response.lower() or '🏨' in response:
+            booking_row.append(
+                InlineKeyboardButton(
+                    "🏨 Book Hotels",
+                    url="https://miniclaw.com/travel/hotels"
+                )
+            )
+        
+        if booking_row:
+            keyboard.append(booking_row)
+        
+        # Add modify search button
+        keyboard.append([
+            InlineKeyboardButton(
+                "🔄 Modify Search",
+                callback_data="modify_travel_search"
+            )
+        ])
+        
+        return InlineKeyboardMarkup(keyboard)
 
     async def _handle_start(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         """Handle /start command."""
