@@ -5,12 +5,18 @@ Provides endpoints for viewing trip details, booking flights/hotels,
 and managing travel plans.
 """
 
-from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, HTTPException, Request, Depends
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 from typing import Optional, List, Dict, Any
 from datetime import datetime
+
+from core.database.connection import DatabaseConnection
+from core.database.trip_repository import TripRepository
+from core.booking.mock_booking_engine import MockBookingEngine
+from core.notifications.notification_manager import NotificationManager
+from config.settings import Settings
 
 
 router = APIRouter(prefix="/travel", tags=["travel"])
@@ -346,3 +352,327 @@ async def get_trip_json(trip_id: str):
         raise HTTPException(status_code=404, detail="Trip not found")
     
     return trips_db[trip_id]
+
+
+# New Pydantic models for trip planning endpoints
+class TripPlanRequest(BaseModel):
+    """Request model for creating a new trip plan."""
+    user_id: str
+    session_key: str
+    destination: str
+    origin: Optional[str] = None
+    start_date: str  # YYYY-MM-DD format
+    end_date: str    # YYYY-MM-DD format
+    budget: Optional[float] = None
+    travelers: int = 1
+    interests: List[str] = []
+    preferences: Dict[str, Any] = {}
+
+
+class FlightBookingRequest(BaseModel):
+    """Request model for flight booking."""
+    trip_id: int
+    origin: str
+    destination: str
+    departure_date: str
+    return_date: Optional[str] = None
+    passengers: int = 1
+    cabin_class: str = "ECONOMY"
+    airline: Optional[str] = None
+    flight_number: Optional[str] = None
+    price: float
+
+
+class HotelBookingRequest(BaseModel):
+    """Request model for hotel booking."""
+    trip_id: int
+    hotel_name: str
+    location: str
+    check_in: str
+    check_out: str
+    guests: int
+    room_type: str = "STANDARD"
+    price_per_night: float
+
+
+class ItineraryRequest(BaseModel):
+    """Request model for saving itinerary."""
+    trip_id: int
+    day_number: int
+    date: str
+    activities: List[Dict[str, Any]]
+    notes: Optional[str] = None
+
+
+# Dependency to get database connection
+def get_db():
+    db = DatabaseConnection()
+    return db
+
+
+def get_trip_repository(db: DatabaseConnection = Depends(get_db)):
+    return TripRepository(db)
+
+
+@router.post("/plan")
+async def create_trip_plan(
+    request: TripPlanRequest,
+    trip_repo: TripRepository = Depends(get_trip_repository)
+):
+    """
+    Create a new trip plan.
+    
+    This endpoint initializes a new trip with basic details.
+    The client can then call other endpoints to add flights, hotels, and itineraries.
+    """
+    try:
+        # Create trip in database
+        trip_data = {
+            'user_id': request.user_id,
+            'session_key': request.session_key,
+            'destination': request.destination,
+            'origin': request.origin,
+            'start_date': request.start_date,
+            'end_date': request.end_date,
+            'budget': request.budget,
+            'travelers': request.travelers,
+            'preferences': {
+                'interests': request.interests,
+                **request.preferences
+            }
+        }
+        
+        trip_id = await trip_repo.create_trip(trip_data)
+        
+        return JSONResponse({
+            'success': True,
+            'trip_id': trip_id,
+            'message': f'Trip plan created for {request.destination}',
+            'data': {
+                'trip_id': trip_id,
+                'destination': request.destination,
+                'dates': f"{request.start_date} to {request.end_date}",
+                'travelers': request.travelers
+            }
+        })
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to create trip plan: {str(e)}")
+
+
+@router.get("/trips/{user_id}")
+async def get_user_trips(
+    user_id: str,
+    trip_repo: TripRepository = Depends(get_trip_repository)
+):
+    """Get all trips for a specific user."""
+    try:
+        trips = await trip_repo.get_user_trips(user_id)
+        
+        return JSONResponse({
+            'success': True,
+            'count': len(trips),
+            'trips': trips
+        })
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to retrieve trips: {str(e)}")
+
+
+@router.post("/trip/{trip_id}/book/flight")
+async def book_flight(
+    trip_id: int,
+    request: FlightBookingRequest,
+    trip_repo: TripRepository = Depends(get_trip_repository)
+):
+    """Book a flight for a trip."""
+    try:
+        # Initialize booking engine
+        booking_engine = MockBookingEngine()
+        
+        # Execute booking
+        result = await booking_engine.book_flight(
+            origin=request.origin,
+            destination=request.destination,
+            departure_date=request.departure_date,
+            return_date=request.return_date,
+            passengers=request.passengers,
+            cabin_class=request.cabin_class,
+            price=request.price
+        )
+        
+        if not result.success:
+            raise HTTPException(status_code=400, detail=result.message)
+        
+        # Save booking to database
+        booking_data = {
+            'trip_id': trip_id,
+            'confirmation_number': result.confirmation_number,
+            'airline': request.airline or 'Mock Airlines',
+            'flight_number': request.flight_number or 'MA123',
+            'origin': request.origin,
+            'destination': request.destination,
+            'departure_date': request.departure_date,
+            'return_date': request.return_date,
+            'passengers': request.passengers,
+            'cabin_class': request.cabin_class,
+            'price': result.total_price,
+            'booking_details': result.details
+        }
+        
+        booking_id = await trip_repo.save_flight_booking(booking_data)
+        
+        return JSONResponse({
+            'success': True,
+            'booking_id': booking_id,
+            'confirmation_number': result.confirmation_number,
+            'total_price': result.total_price,
+            'message': result.message
+        })
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Flight booking failed: {str(e)}")
+
+
+@router.post("/trip/{trip_id}/book/hotel")
+async def book_hotel(
+    trip_id: int,
+    request: HotelBookingRequest,
+    trip_repo: TripRepository = Depends(get_trip_repository)
+):
+    """Book a hotel for a trip."""
+    try:
+        # Initialize booking engine
+        booking_engine = MockBookingEngine()
+        
+        # Execute booking
+        result = await booking_engine.book_hotel(
+            hotel_name=request.hotel_name,
+            location=request.location,
+            check_in=request.check_in,
+            check_out=request.check_out,
+            guests=request.guests,
+            room_type=request.room_type,
+            price_per_night=request.price_per_night
+        )
+        
+        if not result.success:
+            raise HTTPException(status_code=400, detail=result.message)
+        
+        # Save booking to database
+        booking_data = {
+            'trip_id': trip_id,
+            'confirmation_number': result.confirmation_number,
+            'hotel_name': request.hotel_name,
+            'location': request.location,
+            'check_in_date': request.check_in,
+            'check_out_date': request.check_out,
+            'guests': request.guests,
+            'room_type': request.room_type,
+            'price_per_night': request.price_per_night,
+            'total_price': result.total_price,
+            'booking_details': result.details
+        }
+        
+        booking_id = await trip_repo.save_hotel_booking(booking_data)
+        
+        return JSONResponse({
+            'success': True,
+            'booking_id': booking_id,
+            'confirmation_number': result.confirmation_number,
+            'total_price': result.total_price,
+            'message': result.message
+        })
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Hotel booking failed: {str(e)}")
+
+
+@router.get("/trip/{trip_id}/itinerary")
+async def get_trip_itinerary(
+    trip_id: int,
+    trip_repo: TripRepository = Depends(get_trip_repository)
+):
+    """Get itinerary for a specific trip."""
+    try:
+        itinerary_items = await trip_repo.get_trip_itinerary(trip_id)
+        
+        return JSONResponse({
+            'success': True,
+            'trip_id': trip_id,
+            'count': len(itinerary_items),
+            'itinerary': itinerary_items
+        })
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to retrieve itinerary: {str(e)}")
+
+
+@router.post("/trip/{trip_id}/itinerary")
+async def save_itinerary(
+    trip_id: int,
+    request: ItineraryRequest,
+    trip_repo: TripRepository = Depends(get_trip_repository)
+):
+    """Save or update itinerary for a trip."""
+    try:
+        itinerary_data = {
+            'trip_id': trip_id,
+            'day_number': request.day_number,
+            'date': request.date,
+            'activities': request.activities,
+            'notes': request.notes or ''
+        }
+        
+        itinerary_id = await trip_repo.save_itinerary(itinerary_data)
+        
+        return JSONResponse({
+            'success': True,
+            'itinerary_id': itinerary_id,
+            'trip_id': trip_id,
+            'day_number': request.day_number,
+            'message': f'Itinerary saved for day {request.day_number}'
+        })
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to save itinerary: {str(e)}")
+
+
+@router.get("/trip/{trip_id}/bookings")
+async def get_trip_bookings(
+    trip_id: int,
+    trip_repo: TripRepository = Depends(get_trip_repository)
+):
+    """Get all bookings (flights and hotels) for a trip."""
+    try:
+        trip = await trip_repo.get_trip(trip_id)
+        
+        if not trip:
+            raise HTTPException(status_code=404, detail="Trip not found")
+        
+        # Get all bookings
+        flights = await trip_repo.get_flight_bookings_by_trip(trip_id)
+        hotels = await trip_repo.get_hotel_bookings_by_trip(trip_id)
+        
+        return JSONResponse({
+            'success': True,
+            'trip_id': trip_id,
+            'bookings': {
+                'flights': flights,
+                'hotels': hotels
+            },
+            'summary': {
+                'total_flights': len(flights),
+                'total_hotels': len(hotels),
+                'total_bookings': len(flights) + len(hotels)
+            }
+        })
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to retrieve bookings: {str(e)}")

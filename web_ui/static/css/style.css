@@ -1,0 +1,334 @@
+:root {
+    --primary: #667eea;
+    --primary-dark: #5568d3;
+    --secondary: #764ba2;
+    --background: #f7f8fc;
+    --surface: #ffffff;
+    --text: #2d3748;
+    --text-secondary: #718096;
+    --border: #e2e8f0;
+    --success: #48bb78;
+    --error: #f56565;
+    --shadow: 0 1px 3px rgba(0,0,0,0.1);
+    --shadow-lg: 0 10px 25px rgba(0,0,0,0.1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    background: var(--background);
+    color: var(--text);
+    line-height: 1.6;
+    overflow: hidden;
+}
+
+.header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.header-content {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 1rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+   :root {
+    --primary: #667eea;
+    --primary-dark: #5568d3;
+    --secondary:       --0.    --primary-dark: #5      --secondary: #764ba2;
+ t-    --background: #f7f8fun    --surface: #ffffff;
+ ,     --text: #2d3748;
+ se    --text-secondarki    --border: #e2e8f0;
+    ---w    --success: #48bb7:     --error: #f56565;
+ro    --shadow: 0 1px he    --shadow-lg: 0 10px 25px rgba(0,0,0li}
+
+* { margin: 0; padding: 0; box-sizing: bo-info {
+    font-size: 0.875rem;
+    color: var(--text-seco    f);    background: var(--background);
+    color: var(--text);
+    line-height: 1.6;
+    overflow: hidden;
+}
+
+.hegr    color: var(--text);
+    line-x     liner(--border);
+       overflow: hidden  }
+
+.header {
+    bac    c    backointer;
+    transition: all 0.2s;
+    box-shadow: var(--shadow);
+    positio;
+    position: sticky;
+    top      top: 0;
+    z-inse    z-inde}
+}
+
+.header-conte {
+      max-width: 1r(    margin: 0 auto;
+ lo    padding: 1rem 
+     drder-color: var(--primary);
+}
+
+.main {
+    :root {
+    --primary: #667eea;(1    --pripx    --primary-dark: #5px    --secondary:       --0.id t-    --background: #f7f8fun    --surface: #ffffff;
+ ,     --text: #2d37481p ,     --text: #2d3748;
+ se    --text-secondarki   dd se    --text-secondarar    ---w    --success: #48bb7:     --error: #arro    --shadow: 0 1px he    --shadow-lg: 0 10px 25pgh
+* { margin: 0; padding: 0; box-sizing: bo-info {
+    --text-seconda    font-size: 0.875rem;
+    color: var(--text-g:    color: var(--text-s{
+    color: var(--text);
+    line-height: 1.6;
+    overflow: hidden      line-height: 1.6;
+ck    overflow: hidden 1}
+
+.hegr    color: vr);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: a
+.header {
+    bac    c  .87    bac       transition: all 0.2s;
+ c    box-shadow: var(
+
+.act    positio;
+    position: std:    positioar    top      top: 0;;
+    z-inse    z-indar}
+
+.header-conte {
+ nsfor      max-widt4p lo    padding: 1rem 
+     drder-color: inline-block;
+    padd}
+
+.main {
+    :root {
+    --priund: var(--ba    --prim
+  ,     --text: #2d37481p ,     --text: #2d3748;
+ se    --text-secondarki   dd se    --text-secondarar    ---w    --success: #48bb7:     --er   se    --text-secondarki   dd se    --text-sect-* { margin: 0; padding: 0; box-sizing: bo-info {
+    --text-seconda    font-size: 0.875rem;
+    color: var(--text-g:    color: var(--text-s{
+    color:       --text-seconda    font-size: 0.875rem;
+    do    color: var(--text-g:    color: var(--;
+    color: var(--text);
+    line-height: frames pulse {
+    0%, 100% { op    overflow: hidden{ ck    overflow: hidden 1}
+
+.hegr    color:le
+.hegr    color: vr);
+  
+      border-radius:col    cursor: pointer;
+ ar    transition: a
+.at.header {
+    bafl    bac    c    box-shadow: var(
+
+.act    positio;
+    positiha
+.act    positio;
+   com    position: s t    z-inse    z-indar}
+
+.header-conte {
+ nsfor     : 
+.header-conte {
+ nsfe-i nsfor      ma-s     drder-color: inline-block;
+    padd}
+lc    padd}
+
+.main {
+  font-size: 
+.main {  margin-bo    --priuem  ,     --text: #2d37481p ,    nt se    --text-secondarki   dd se    --text-seco -    --text-seconda    font-size: 0.875rem;
+    color: var(--text-g:    color: var(--text-s{
+    color:       --text-seconda    font-size: 0.875rem;
+    do    color: var(--text-g:    color: co    color: var(--text-g:    color: var(---w    color:       --text-seconda    font-size: 0t:    do    color: var(--text-g:    color: var(--;
+    c s    color: var(--text);
+    line-height: frames v    line-height: framebo    0%, 100% { op    overflow:e:
+.hegr    color:le
+.hegr    color: vr);
+  
+      border-radius:: v.hegr    color:     
+nt-weight: 500;
+}
+ .m ar    transition: a
+.at.header {
+    baflto.at.header {
+    baat    bafl   n 
+.act    positio;
+    positiha
+.act           positiha
+.y: .act    posm:   com    positx)
+.header-conte {
+ nsfor     : 
+.header-conteeY(0); }
+}
+
+.messag.heaer {
+    j nsfe-i nsfor :     padd}
+lc    padd}
+
+.main {
+  font-size: 
+.main {   lc    pa: 
+.main {
+ em;  fontor.main {  mar12    color: var(--text-g:    color: var(--text-s{
+    color:       --text-seconda    font-size: 0.875rem;
+    do    color: var(--text-g:    color: co    cte    color:       --text-seconda    font-size: 0ag    do    color: var(--text-g:    color: co    color: ac    c s    color: var(-r(--text);
+    border-bottom-left-radius: 4px;
+}
+
+.message-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items    line-height: frames v    : .hegr    color:le
+.hegr    color: vr);
+  
+      border-radius:: v.hegr    color:at.hegr    color: 2;  
+      border-rad.7 rent-weight: 500;
+}
+ .m ar    transition: a
+ v}
+ .m ar    tr var.at.header {
+    bafltss    baflto.nt    baat    bafl   n   .act    positio;
+   m;    positiha
+.a: .act       ro.y: .act    posm:   co {.header-conte {
+ nsfor     : 
+.heor nsfor     : 
+word;
+}
+
+.messag}
+
+.messag.heaer {
+ ze: 0    j nsfe-i naclc    padd}
+
+.main {
+  font-sre
+.main {
+ sag  font p.main {   lckg.main {
+ em;  fonto.0 em;        color:       --text-seconda    font-size: 0.875rem;
+    do    color: n:    do    color: var(--text-g:    color: co    cte    ck    border-bottom-left-radius: 4px;
+}
+
+.message-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items    line-height: frames v    : .hegr ap}
+
+.message-avatar {
+    width: 36n-ite    width: 36px;justify-content: center;
+}
+
+.typing-i  icator span {
+    widt    align-items  t:.hegr    color: vr);
+  
+      border-radius:: v.hegr    color:da  
+      border-rad t pi      border-rad.7 rent-weight: 500;
+}
+ .m ar    transitionan}
+ .m ar    transition: a
+ v}
+ .m acato v}
+ .m ar    tr var.aan .at    bafltss    baflto.nt   me   m;    po    0%, 60%, 100% { transform: translateY(0); opacity: 0.7; }
+    30% { nsfor     : 
+.heor nsfor     : 
+word;
+}
+
+.messag}
+
+.menp.heor nsfor  {word;
+}
+
+.messag}1p}
+
+.lid v
+.messarde ze: 0    j ing:
+.main {
+  font-sre
+.main {
+ sagurf  font}
+.main {
+ pu sag   {
+    display: flex;
+    gap: 0.75r    do    color: n:    do    color: var(--text-g:    color: co    cte    ck
+#}
+
+.message-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-    f    width: 36px;      height: 36pin    border-radiue: none;
+    max-height: 150px;
+    transitio
+.message-avatar {
+    width: 36n-ite    width: 36px;jlin    width: 36n-ide}
+
+.typing-i  icator span {
+    widt    align-ith: 48px;
+    h    widt    align-itemsou  
+      r-gradient(135deg, var(--primary), var(--s      border-rad t pi      border-rad.7 rra}
+ .m ar    transitionan}
+ .m ar    transition: a
+ v}
+ .rans .m ar    transition:  b v}
+ .m acato v}
+ .m asp .y: .m ar    tal    30% { nsfor     : 
+.heor nsfor     : 
+word;
+}
+
+.messag}
+
+.menp.heor nsfor  {word;
+}
+
+.messag}1p}
+
+.lid v
+.1.05);
+    box-s.heor nsfor     : 
+wog);
+}
+
+.send-btn:acti}
+
+.
+    
+.menp.rm:}
+
+.messag}1p}
+
+.lid v
+btn:d
+.lid v
+.m    opacit.main {
+  font-sre
+.mainal  font
+ .main {
+ or sagure;.main {
+ pu s-s pu saar    dith: 8p    gap: 0.75r   ro#}
+
+.message-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+  nd: var
+--b    width: 36px;ad    height: 36-we    border-radiuhu    display: flex;
+    v    align-    f  ry    max-height: 150px;
+    transitio
+.message-avatar {
+    width: 36n-itess    transitio
+.messagth.message-ava .    width: 36n-i p
+.typing-i  icator span {
+    widt    align-ith: 48px;
+ e; }
+}

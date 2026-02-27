@@ -6,10 +6,13 @@ Provides HTTP/REST API for interacting with the agent.
 
 import logging
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from api.middleware.logging import LoggingMiddleware
@@ -98,6 +101,10 @@ def create_app(orchestrator: SimpleOrchestrator, settings: Any) -> FastAPI:
     
     # Include routers
     app.include_router(travel_router)
+    
+    # Mount static files for web UI
+    web_ui_path = Path(__file__).parent.parent / "web_ui"
+    app.mount("/static", StaticFiles(directory=str(web_ui_path / "static")), name="static")
 
     # Store startup time
     startup_time = datetime.now()
@@ -106,6 +113,11 @@ def create_app(orchestrator: SimpleOrchestrator, settings: Any) -> FastAPI:
     async def root():
         """Root endpoint."""
         return {"message": "MiniClaw API", "version": "1.0.0", "docs": "/docs"}
+
+    @app.get("/ui", response_class=FileResponse)
+    async def web_ui():
+        """Serve web UI."""
+        return FileResponse(str(web_ui_path / "templates" / "index.html"))
 
     @app.get("/health", response_model=HealthResponse)
     async def health_check():
@@ -240,7 +252,7 @@ def create_app(orchestrator: SimpleOrchestrator, settings: Any) -> FastAPI:
                     name=skill.name,
                     description=skill.description,
                     category=skill.category,
-                    parameters=skill.get_schema()["parameters"],
+                    parameters=skill.input_schema.model_json_schema() if skill.input_schema else {},
                 )
                 for skill in skills
             ]

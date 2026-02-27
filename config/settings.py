@@ -113,6 +113,60 @@ class OrchestrationConfig(BaseSettings):
     )
 
 
+class DatabaseConfig(BaseSettings):
+    """Database configuration."""
+
+    model_config = SettingsConfigDict(extra="ignore")
+
+    database_url: str = Field(
+        default="sqlite+aiosqlite:///./data/miniclaw.db",
+        description="Database connection URL (PostgreSQL, SQLite, etc.)"
+    )
+    pool_size: int = Field(default=5, description="Connection pool size")
+    max_overflow: int = Field(default=10, description="Max connections beyond pool_size")
+    pool_pre_ping: bool = Field(default=True, description="Test connections before use")
+    echo: bool = Field(default=False, description="Log SQL statements (debug)")
+
+
+class TravelAPIConfig(BaseSettings):
+    """Travel API keys configuration."""
+
+    model_config = SettingsConfigDict(extra="ignore")
+
+    amadeus_api_key: Optional[str] = Field(default=None, description="Amadeus API key")
+    amadeus_api_secret: Optional[str] = Field(default=None, description="Amadeus API secret")
+    openweathermap_api_key: Optional[str] = Field(
+        default=None, description="OpenWeatherMap API key"
+    )
+    exchangerate_api_key: Optional[str] = Field(
+        default=None, description="ExchangeRate-API key"
+    )
+    google_places_api_key: Optional[str] = Field(
+        default=None, description="Google Places API key"
+    )
+    yelp_api_key: Optional[str] = Field(default=None, description="Yelp Fusion API key")
+
+
+class BookingConfig(BaseSettings):
+    """Booking system configuration."""
+
+    model_config = SettingsConfigDict(extra="ignore")
+
+    mock_booking_enabled: bool = Field(
+        default=True, description="Use mock booking flow (no real payments)"
+    )
+    booking_confirmation_email: bool = Field(
+        default=True, description="Send booking confirmation emails"
+    )
+    max_iterations_per_trip: int = Field(
+        default=5, description="Max refinement iterations per trip planning"
+    )
+    sendgrid_api_key: Optional[str] = Field(default=None, description="SendGrid API key")
+    notification_email_from: str = Field(
+        default="noreply@miniclaw.ai", description="From email address"
+    )
+
+
 class APIConfig(BaseSettings):
     """FastAPI server configuration."""
 
@@ -146,6 +200,9 @@ class Settings(BaseSettings):
     memory: MemoryConfig = Field(default_factory=MemoryConfig)
     agent: AgentConfig = Field(default_factory=AgentConfig)
     orchestration: OrchestrationConfig = Field(default_factory=OrchestrationConfig)
+    database: DatabaseConfig = Field(default_factory=DatabaseConfig)
+    travel_api: TravelAPIConfig = Field(default_factory=TravelAPIConfig)
+    booking: BookingConfig = Field(default_factory=BookingConfig)
     api: APIConfig = Field(default_factory=APIConfig)
 
     # Directory configuration

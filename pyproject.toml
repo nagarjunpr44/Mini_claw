@@ -30,6 +30,16 @@ dependencies = [
     "amadeus>=8.0.0",
     "geopy>=2.4.0",
     "babel>=2.14.0",
+    # Database support
+    "sqlalchemy>=2.0",
+    "asyncpg>=0.29",
+    "aiosqlite>=0.19",
+    "alembic>=1.13",
+    # Email notifications
+    "sendgrid>=6.11",
+    # Map and PDF generation
+    "reportlab>=4.0",
+    "folium>=0.15",
 ]
 
 [project.optional-dependencies]
